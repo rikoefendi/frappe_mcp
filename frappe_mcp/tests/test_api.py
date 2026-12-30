@@ -219,7 +219,7 @@ class TestMCPEndpoint(FrappeTestCase):
 		self.assertEqual(res.get_data(), b"")
 
 	def test_unknown_method(self):
-		self.assertEqual(_json(_rpc("resources/list"))["error"]["code"], -32601)
+		self.assertEqual(_json(_rpc("unknown/method"))["error"]["code"], -32601)
 
 	def test_tools_list(self):
 		tools = _json(_rpc("tools/list"))["result"]["tools"]

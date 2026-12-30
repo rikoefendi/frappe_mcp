@@ -398,6 +398,7 @@ def _dispatch(settings, user, msg_id, method, params, version=None):
 			msg_id,
 			{
 				"supportedVersions": list(SUPPORTED_PROTOCOL_VERSIONS),
+				**({"ttlMs": TOOLS_LIST_TTL_MS, "cacheScope": "private"} if stateless else {}),
 				"capabilities": _capabilities(settings),
 				"serverInfo": _server_info(),
 				"instructions": INSTRUCTIONS,
@@ -411,12 +412,14 @@ def _dispatch(settings, user, msg_id, method, params, version=None):
 	cache = {"ttlMs": TOOLS_LIST_TTL_MS, "cacheScope": "private"} if stateless else {}
 
 	if method == "resources/list":
-		return _result(msg_id, {"resources": [tekma_ui.resource()] if tekma_ui.allowed() else []})
+		return _result(msg_id, {"resources": [tekma_ui.resource()] if tekma_ui.allowed() else [], **cache})
 
 	if method == "resources/read":
 		if params.get("uri") != tekma_ui.URI or not tekma_ui.allowed():
 			return _error(msg_id, INVALID_PARAMS, "Resource unavailable")
-		return _result(msg_id, {"contents": [tekma_ui.read_resource()]})
+		# Re-read diagnostic HTML on each request while preserving per-user isolation.
+		resource_cache = {"ttlMs": 0, "cacheScope": "private"} if stateless else {}
+		return _result(msg_id, {"contents": [tekma_ui.read_resource()], **resource_cache})
 
 	if method == "tools/list":
 		tools = available_tools()
