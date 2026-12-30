@@ -31,3 +31,24 @@ Privacy: https://mcp.crenya.com/privacy/ · Support: info@crenya.com
 ## License
 
 MIT
+
+## Tekma Sales Order MCP App (experimental)
+
+This fork adds a read-only MCP UI resource and `tekma_sales_dashboard` launch tool.
+Deploy on a staging bench first: replace/update the existing app checkout, run
+`bench --site SITE migrate`, `bench build --app frappe_mcp`, and `bench restart`.
+Keep the existing MCP endpoint, OAuth configuration and MCP Settings. Reconnect or
+refresh tools in ChatGPT. A compatible host may expose the global/thread entrypoint;
+otherwise invoke the launch tool once. No new OAuth scopes or write permission are needed.
+
+Select one company (base currency), dates, include/exclude customers and optionally a
+sales person. Apply/Refresh calls existing guarded MCP tools directly. Sales person
+filter resolves parent orders through the existing child aggregate, and fails closed
+when the configured row cap is reached; narrow the period. CSV exports the current
+page only and requires host download support. Customer/master options are limited by
+permissions and a 100-page safety cap. Existing masking remains in effect.
+
+Validation: Python compilation and JavaScript syntax checks only. A running Frappe
+site and compatible MCP host are required to verify OAuth, resource rendering,
+entrypoint metadata, child aggregation, masked identifiers and download behavior.
+Test with a restricted account before production; existing write tools are unchanged.

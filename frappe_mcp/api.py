@@ -14,7 +14,7 @@ from frappe import _
 from werkzeug.wrappers import Response
 
 import frappe_mcp
-from frappe_mcp import audit, confirm, masking, playbooks
+from frappe_mcp import audit, confirm, masking, playbooks, tekma_ui
 from frappe_mcp.guards import ToolError
 from frappe_mcp.oauth import www_authenticate_header
 from frappe_mcp.settings import get_settings
@@ -333,6 +333,7 @@ def _capabilities(settings=None):
 	return {
 		"tools": {"listChanged": False},
 		"prompts": {"listChanged": False},
+		"resources": {"listChanged": False},
 		"experimental": {MASK_TEXT: {"always": always}},
 	}
 
@@ -409,6 +410,14 @@ def _dispatch(settings, user, msg_id, method, params, version=None):
 	# lists depend on the user's permissions and the site's apps: cacheable, but only per user
 	cache = {"ttlMs": TOOLS_LIST_TTL_MS, "cacheScope": "private"} if stateless else {}
 
+	if method == "resources/list":
+		return _result(msg_id, {"resources": [tekma_ui.resource()] if tekma_ui.allowed() else []})
+
+	if method == "resources/read":
+		if params.get("uri") != tekma_ui.URI or not tekma_ui.allowed():
+			return _error(msg_id, INVALID_PARAMS, "Resource unavailable")
+		return _result(msg_id, {"contents": [tekma_ui.read_resource()]})
+
 	if method == "tools/list":
 		tools = available_tools()
 		return _result(
@@ -439,6 +448,7 @@ def _tool_definition(name, spec):
 		"name": name,
 		"description": spec["description"],
 		"inputSchema": spec["inputSchema"],
+		**({"_meta": tekma_ui.tool_meta(), "title": "Tekma Sales Order"} if name == tekma_ui.TOOL else {}),
 		"annotations": {
 			"title": spec.get("title") or name.replace("_", " ").title(),
 			**spec["annotations"],

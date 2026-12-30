@@ -937,10 +937,31 @@ TOOLS.update(METRIC_TOOLS)
 TOOLS.update(REPORT_FILE_TOOLS)
 TOOLS.update(DELIVERY_TOOLS)
 
+from frappe_mcp import tekma_ui
+
+TOOLS[tekma_ui.TOOL] = {
+	"func": tekma_ui.launch,
+	"annotations": READ_ANNOTATIONS,
+	"description": "Open the interactive read-only Tekma Sales Order dashboard.",
+	"inputSchema": schema({}),
+	"requires": ["Sales Order"],
+}
+
+
+TOOLS["tekma_sales_person_orders"] = {
+	"func": tekma_ui.sales_person_orders,
+	"annotations": READ_ANNOTATIONS,
+	"description": "Resolve permitted Sales Order IDs for a sales person using guarded child aggregation.",
+	"inputSchema": schema({"sales_person": {"type": "string"}, "filters": {"type": "array"}}, ["sales_person", "filters"]),
+	"requires": ["Sales Order", "Sales Team"],
+}
+
 
 def is_available(spec):
 	"""Tools with `requires` (e.g. ERPNext DocTypes) are offered only when those DocTypes exist, and
 	tools with `setting` only when that MCP Settings switch is on."""
+	if spec.get("func") is tekma_ui.launch and not tekma_ui.allowed():
+		return False
 	if spec.get("setting") and not get_settings().get(spec["setting"]):
 		return False
 	if not all(frappe.db.exists("DocType", dt) for dt in spec.get("requires") or ()):
