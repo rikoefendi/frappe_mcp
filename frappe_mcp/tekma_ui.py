@@ -1,6 +1,8 @@
 """Read-only MCP App resource. All data calls use the existing guarded tool registry."""
 from pathlib import Path
 
+import frappe
+
 from frappe_mcp.guards import ToolError, check_doctype
 
 URI = 'ui://tekma/sales-order.html'
@@ -27,7 +29,9 @@ def resource():
 
 def read_resource():
     check_doctype('Sales Order')
-    return {**resource(), 'text': Path(__file__).with_name('public').joinpath('tekma_sales.html').read_text(encoding='utf-8'), '_meta': {'ui': {'csp': {'connectDomains': [], 'resourceDomains': []}}}}
+    # Keep the same entrypoint and URI to isolate rendering from dashboard logic.
+    filename = 'tekma_connected.html' if frappe.conf.get('tekma_mcp_ui_minimal', True) else 'tekma_sales.html'
+    return {'uri': URI, 'mimeType': MIME, 'text': Path(__file__).with_name('public').joinpath(filename).read_text(encoding='utf-8'), '_meta': {'ui': {'csp': {'connectDomains': [], 'resourceDomains': []}}}}
 
 
 def tool_meta():

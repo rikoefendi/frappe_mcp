@@ -41,6 +41,16 @@ Keep the existing MCP endpoint, OAuth configuration and MCP Settings. Reconnect 
 refresh tools in ChatGPT. A compatible host may expose the global/thread entrypoint;
 otherwise invoke the launch tool once. No new OAuth scopes or write permission are needed.
 
+The entrypoint currently defaults to a minimal diagnostic UI: **Tekma Connected**.
+It uses the same resource URI, MIME type, CSP and permissions as the dashboard,
+but makes no ERPNext data calls and loads no external assets. The heading confirms
+HTML rendering; the status below it separately reports the MCP host handshake.
+If ChatGPT still shows “Plugins unavailable”, check whether the server receives
+`resources/read` and inspect its response before debugging dashboard queries.
+Refresh/reconnect the ChatGPT plugin after deployment to avoid cached UI resources.
+To restore the full dashboard, run `bench --site SITE set-config tekma_mcp_ui_minimal false --parse`
+and restart the bench. Set it to `true --parse` to repeat the diagnostic.
+
 Select one company (base currency), dates, include/exclude customers and optionally a
 sales person. Apply/Refresh calls existing guarded MCP tools directly. Sales person
 filter resolves parent orders through the existing child aggregate, and fails closed

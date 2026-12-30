@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tekma Connected</title>
+</head>
+<body>
+  <h1>Tekma Connected</h1>
+  <p id="status" role="status">UI termuat. Menunggu MCP host...</p>
+  <script>
+    'use strict';
+    const status = document.getElementById('status');
+    const requestId = 'tekma-minimal-initialize';
+    const timeout = setTimeout(() => {
+      window.removeEventListener('message', onMessage);
+      status.textContent = 'UI termuat. MCP host tidak merespons dalam 15 detik.';
+    }, 15000);
+    function onMessage(event) {
+      if (event.source !== window.parent) return;
+      const message = event.data;
+      if (!message || message.jsonrpc !== '2.0' || message.id !== requestId) return;
+      if (!message.error && !message.result) return;
+      clearTimeout(timeout);
+      window.removeEventListener('message', onMessage);
+      if (message.error) {
+        status.textContent = 'UI termuat. Inisialisasi MCP gagal: ' + message.error.message;
+        return;
+      }
+      window.parent.postMessage({
+        jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {}
+      }, '*');
+      status.textContent = 'MCP host terhubung.';
+    }
+    window.addEventListener('message', onMessage);
+    window.parent.postMessage({
+      jsonrpc: '2.0', id: requestId, method: 'ui/initialize',
+      params: {
+        appInfo: {name: 'Tekma Connected', version: '0.1.0'},
+        appCapabilities: {}, protocolVersion: '2026-01-26'
+      }
+    }, '*');
+  </script>
+</body>
+</html>
